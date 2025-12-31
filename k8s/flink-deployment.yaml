@@ -38,8 +38,10 @@ spec:
           env:
             - name: KAFKA_BOOTSTRAP_SERVERS
               value: "kafka-service:9092"
-            - name: KAFKA_TOPIC
+            - name: KAFKA_INPUT_TOPIC
               value: "tracking-logs"
+            - name: KAFKA_OUTPUT_TOPIC
+              value: "tracking-logs-enriched"
           volumeMounts:
             - name: flink-checkpoints
               mountPath: /checkpoints

@@ -22,6 +22,11 @@ dependencies {
     // Dependency Injection
     implementation 'com.google.inject:guice:5.1.0'
     
+    // JSON processing (Jackson)
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.15.2'
+    implementation 'com.fasterxml.jackson.core:jackson-annotations:2.15.2'
+    
     // Logging
     implementation 'org.slf4j:slf4j-api:1.7.36'
     implementation 'org.slf4j:slf4j-log4j12:1.7.36'

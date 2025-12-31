@@ -6,9 +6,24 @@ A Flink streaming application for processing tracking logs, built with Java, Gra
 
 - **Apache Flink 1.17** streaming job
 - **Dependency Injection** using Google Guice
-- **Kafka integration** for consuming tracking logs
+- **Kafka integration** for consuming and producing tracking logs
+- **Data Transformation** - Parses JSON strings into TrackingLog objects
+- **Data Enrichment** - Adds formatted timestamps, metadata, and user segments
+- **Kafka Sink** - Writes enriched data back to Kafka
 - **Kubernetes deployment** using Flink Operator
 - **Gradle build system** for dependency management
+
+## Pipeline Flow
+
+```
+Kafka Source (tracking-logs)
+    ↓
+Transform (JSON String → TrackingLog object)
+    ↓
+Enrich (Add timestamps, metadata, user segments)
+    ↓
+Kafka Sink (tracking-logs-enriched)
+```
 
 ## Project Structure
 
@@ -21,10 +36,20 @@ A Flink streaming application for processing tracking logs, built with Java, Gra
 │   │           ├── TrackingLogsStreamingJob.java    # Main entry point
 │   │           ├── config/
 │   │           │   └── FlinkModule.java             # Guice DI configuration
+│   │           ├── model/
+│   │           │   └── TrackingLog.java             # Data model
 │   │           ├── service/
 │   │           │   ├── StreamingService.java        # Service interface
 │   │           │   └── impl/
 │   │           │       └── StreamingServiceImpl.java # Service implementation
+│   │           ├── transformer/
+│   │           │   ├── LogTransformer.java          # Transformer interface
+│   │           │   └── impl/
+│   │           │       └── LogTransformerImpl.java  # JSON parsing implementation
+│   │           ├── enricher/
+│   │           │   ├── LogEnricher.java             # Enricher interface
+│   │           │   └── impl/
+│   │           │       └── LogEnricherImpl.java     # Enrichment implementation
 │   │           └── processor/
 │   │               ├── LogProcessor.java            # Processor interface
 │   │               └── impl/
@@ -80,16 +105,39 @@ docker build -t tracking-logs-flink-streaming:1.0.0 .
 ### Running Locally
 
 1. Make sure Kafka is running and accessible
-2. Set environment variables:
+2. Create Kafka topics:
    ```bash
-   export KAFKA_BOOTSTRAP_SERVERS=localhost:9092
-   export KAFKA_TOPIC=tracking-logs
+   # Input topic
+   kafka-topics --create --topic tracking-logs --bootstrap-server localhost:9092
+   
+   # Output topic
+   kafka-topics --create --topic tracking-logs-enriched --bootstrap-server localhost:9092
    ```
 
-3. Run the application:
+3. Set environment variables:
+   ```bash
+   export KAFKA_BOOTSTRAP_SERVERS=localhost:9092
+   export KAFKA_INPUT_TOPIC=tracking-logs
+   export KAFKA_OUTPUT_TOPIC=tracking-logs-enriched
+   ```
+
+4. Run the application:
    ```bash
    ./gradlew run
    ```
+
+### Sample Input Data
+
+The application expects JSON strings in the following format:
+```json
+{
+  "eventId": "event-123",
+  "userId": "user-456",
+  "timestamp": 1234567890000,
+  "eventType": "click",
+  "properties": "{\"key\":\"value\"}"
+}
+```
 
 ### Testing
 
@@ -155,7 +203,8 @@ public MyService(MyDependency dependency) {
 
 4. **Configure environment variables** in `k8s/flink-deployment.yaml`:
    - `KAFKA_BOOTSTRAP_SERVERS`: Your Kafka bootstrap servers
-   - `KAFKA_TOPIC`: Your Kafka topic name
+   - `KAFKA_INPUT_TOPIC`: Your Kafka input topic name (default: `tracking-logs`)
+   - `KAFKA_OUTPUT_TOPIC`: Your Kafka output topic name (default: `tracking-logs-enriched`)
 
 5. **Deploy the Flink job**:
    ```bash
@@ -218,7 +267,8 @@ kubectl apply -f k8s/flink-deployment.yaml
 ### Environment Variables
 
 - `KAFKA_BOOTSTRAP_SERVERS`: Kafka broker addresses (default: `localhost:9092`)
-- `KAFKA_TOPIC`: Kafka topic name (default: `tracking-logs`)
+- `KAFKA_INPUT_TOPIC`: Kafka input topic for raw tracking logs (default: `tracking-logs`)
+- `KAFKA_OUTPUT_TOPIC`: Kafka output topic for enriched tracking logs (default: `tracking-logs-enriched`)
 
 ### Flink Configuration
 
