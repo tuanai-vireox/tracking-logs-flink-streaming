@@ -1,0 +1,55 @@
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: tracking-logs-streaming-job
+  namespace: flink
+spec:
+  image: tracking-logs-flink-streaming:1.0.0
+  flinkVersion: v1.17
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "2"
+    parallelism.default: "2"
+    state.backend: rocksdb
+    state.checkpoints.dir: file:///checkpoints
+    state.savepoints.dir: file:///savepoints
+  serviceAccount: flink
+  jobManager:
+    resource:
+      memory: "2048m"
+      cpu: 1
+  taskManager:
+    resource:
+      memory: "2048m"
+      cpu: 1
+    replicas: 2
+  job:
+    jarURI: local:///opt/flink/usrlib/tracking-logs-flink-streaming-1.0.0.jar
+    parallelism: 2
+    upgradeMode: stateless
+    args: []
+    state: running
+  podTemplate:
+    metadata:
+      labels:
+        app: tracking-logs-streaming
+    spec:
+      containers:
+        - name: flink-main-container
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka-service:9092"
+            - name: KAFKA_TOPIC
+              value: "tracking-logs"
+          volumeMounts:
+            - name: flink-checkpoints
+              mountPath: /checkpoints
+            - name: flink-savepoints
+              mountPath: /savepoints
+      volumes:
+        - name: flink-checkpoints
+          persistentVolumeClaim:
+            claimName: flink-checkpoints-pvc
+        - name: flink-savepoints
+          persistentVolumeClaim:
+            claimName: flink-savepoints-pvc
+

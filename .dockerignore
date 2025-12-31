@@ -1,0 +1,14 @@
+.gradle
+build
+out
+.idea
+*.iml
+.git
+.gitignore
+README.md
+k8s
+.gradle
+gradle
+gradlew
+gradlew.bat
+
